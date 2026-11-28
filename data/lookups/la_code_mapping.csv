@@ -1,0 +1,51 @@
+dim_geography[region_name],dim_geography[country],dim_geography[current_la_code],dim_geography[current_la_name],dim_geography[is_legacy_code],dim_geography[la_code],dim_geography[la_name]
+North East,England,E06000057,Northumberland,TRUE,E06000048,Northumberland
+South West,England,E06000058,"Bournemouth, Christchurch and Poole",TRUE,E06000028,Bournemouth
+South West,England,E06000058,"Bournemouth, Christchurch and Poole",TRUE,E06000029,Poole
+South West,England,E06000058,"Bournemouth, Christchurch and Poole",TRUE,E07000048,Christchurch
+South West,England,E06000059,Dorset,TRUE,E07000049,East Dorset
+South West,England,E06000059,Dorset,TRUE,E07000050,North Dorset
+South West,England,E06000059,Dorset,TRUE,E07000051,Purbeck
+South West,England,E06000059,Dorset,TRUE,E07000052,West Dorset
+South West,England,E06000059,Dorset,TRUE,E07000053,Weymouth and Portland
+North West,England,E06000064,Westmorland and Furness,TRUE,E07000027,Barrow-in-Furness
+North West,England,E06000064,Westmorland and Furness,TRUE,E07000030,Eden
+North West,England,E06000064,Westmorland and Furness,TRUE,E07000031,South Lakeland
+East Midlands,England,E06000062,West Northamptonshire,TRUE,E07000151,Daventry
+East Midlands,England,E06000062,West Northamptonshire,TRUE,E07000154,Northampton
+East Midlands,England,E06000062,West Northamptonshire,TRUE,E07000155,South Northamptonshire
+Yorkshire and The Humber,England,E06000065,North Yorkshire,TRUE,E07000163,Craven
+Yorkshire and The Humber,England,E06000065,North Yorkshire,TRUE,E07000164,Hambleton
+Yorkshire and The Humber,England,E06000065,North Yorkshire,TRUE,E07000165,Harrogate
+Yorkshire and The Humber,England,E06000065,North Yorkshire,TRUE,E07000166,Richmondshire
+Yorkshire and The Humber,England,E06000065,North Yorkshire,TRUE,E07000167,Ryedale
+Yorkshire and The Humber,England,E06000065,North Yorkshire,TRUE,E07000168,Scarborough
+Yorkshire and The Humber,England,E06000065,North Yorkshire,TRUE,E07000169,Selby
+South East,England,E06000060,Buckinghamshire,TRUE,E07000004,Aylesbury Vale
+South East,England,E06000060,Buckinghamshire,TRUE,E07000005,Chiltern
+South East,England,E06000060,Buckinghamshire,TRUE,E07000006,South Bucks
+South East,England,E06000060,Buckinghamshire,TRUE,E07000007,Wycombe
+South West,England,E06000066,Somerset,TRUE,E07000190,Taunton Deane
+South West,England,E06000066,Somerset,TRUE,E07000191,West Somerset
+South West,England,E06000066,Somerset,TRUE,E07000246,Somerset West and Taunton
+South West,England,E06000066,Somerset,TRUE,E07000187,Mendip
+South West,England,E06000066,Somerset,TRUE,E07000188,Sedgemoor
+South West,England,E06000066,Somerset,TRUE,E07000189,South Somerset
+East Midlands,England,E06000061,North Northamptonshire,TRUE,E07000150,Corby
+East Midlands,England,E06000061,North Northamptonshire,TRUE,E07000152,East Northamptonshire
+East Midlands,England,E06000061,North Northamptonshire,TRUE,E07000153,Kettering
+East Midlands,England,E06000061,North Northamptonshire,TRUE,E07000156,Wellingborough
+North West,England,E06000063,Cumberland,TRUE,E07000026,Allerdale
+North West,England,E06000063,Cumberland,TRUE,E07000028,Carlisle
+North West,England,E06000063,Cumberland,TRUE,E07000029,Copeland
+East of England,England,E07000240,St Albans,TRUE,E07000100,St Albans
+East of England,England,E07000241,Welwyn Hatfield,TRUE,E07000104,Welwyn Hatfield
+East of England,England,E07000242,East Hertfordshire,TRUE,E07000097,East Hertfordshire
+East of England,England,E07000243,Stevenage,TRUE,E07000101,Stevenage
+East of England,England,E07000244,East Suffolk,TRUE,E07000205,Suffolk Coastal
+East of England,England,E07000244,East Suffolk,TRUE,E07000206,Waveney
+East of England,England,E07000245,West Suffolk,TRUE,E07000201,Forest Heath
+East of England,England,E07000245,West Suffolk,TRUE,E07000204,St Edmundsbury
+North East,England,E08000037,Gateshead,TRUE,E08000020,Gateshead
+Yorkshire and The Humber,England,E08000038,Barnsley,TRUE,E08000016,Barnsley
+Yorkshire and The Humber,England,E08000039,Sheffield,TRUE,E08000019,Sheffield
