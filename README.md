@@ -2,7 +2,7 @@
 
 **Power Query · Power BI (star schema, DAX) · SQLite (planned)**
 
-> 🚧 **Status: in progress.** The data pipeline and data model are built, and the model reconciles to the official Department for Transport (DfT) statistics for every year from 2016 to 2025. The analysis, dashboard and findings are still to come; this README shows only what is built and checked so far.
+> 🚧 **Status: in progress.** The data pipeline and model are built and reconcile to official Department for Transport (DfT) statistics for every year from 2016 to 2025. Finding 1 is complete; the remaining questions are on the Roadmap.
 
 ## Business questions
 
@@ -14,22 +14,34 @@
 
 The analysis starts in 2016 because DfT changed how injury severity is recorded around that time; DfT's adjusted severity figures make years comparable.
 
+## Key findings so far
+
+### Finding 1: Deaths are falling, serious injuries are not
+
+![Are Britain's roads getting safer?](images/finding1_are_roads_safer.png)
+
+- **Deaths fell 14%** between 2016 and 2025 (1,792 → 1,538), but **killed or seriously injured (KSI) fell only 4%** (31,119 → 29,918). In 2025, KSI was slightly higher than in 2019 (+0.6%).
+- **Pedestrians, cyclists and motorcyclists make up 57% of KSI casualties every year**, more than car occupants. The cyclist share rose in 2020, during the COVID-19 lockdowns.
+- **So what:** progress on road deaths hasn't carried over to serious injuries, and vulnerable road users carry most of the harm. That makes them the obvious focus for the next questions: where is it worst (local authorities) and do interventions such as Wales's 20mph limit work?
+
+*Notes: counts, not rates (traffic volume isn't accounted for yet). KSI uses DfT adjusted severity. 64 casualties with unknown road user type (2020–2025) are excluded from the road-user chart only.*
+
 ## What's done so far
 
 ### 1. Reconciled to official statistics, every year 2016–2025
 Before any analysis, I built a **Validation page** in Power BI that compares the model with DfT's published figures (RAS0101, final results 2025) year by year:
 
-- **Collisions, casualties and fatalities match exactly in all 10 years** (1,111,774 collisions and 1,434,537 casualties in total).
+- **Collisions, casualties, fatalities and adjusted KSI match DfT in all 10 years** (1,111,774 collisions and 1,434,537 casualties in total; sources: DfT tables RAS0101 and RAS0102).
 - Internal checks pass every year: no collisions without a local authority, no casualties without a matching collision, fatal collisions never more than fatalities, and a stable 1.26–1.33 casualties per collision.
 
 ![Validation Page](images/validation_page.png)
 
-**Killed or seriously injured (KSI).** KSI only matches DfT when using its **adjusted severity** field. Police forces moved to injury-based reporting (e.g. CRASH) at different times, which inflates serious-injury counts, so DfT publishes the probability that each casualty would be recorded as serious under the new system. For 2025:
+**Why KSI needs adjusted severity.** KSI only matches DfT when using its **adjusted severity** field. Police forces moved to injury-based reporting (e.g. CRASH) at different times, which inflates serious-injury counts, so DfT publishes the probability that each casualty would be recorded as serious under the new system. For 2025:
 
 | 2025 | My model | DfT published |
 |---|---|---|
 | Fatalities | 1,538 | 1,538 |
-| Serious (adjusted) | 28,380.4 | | 
+| Serious (adjusted) | 28,380.4 | |
 | **KSI (adjusted)** | **29,918** | **29,918** |
 | KSI using raw "serious" counts | 29,296 | (not comparable) |
 | **Casualties of all severities** | **127,883** | **127,883** |
@@ -45,9 +57,10 @@ Before any analysis, I built a **Validation page** in Power BI that compares the
 - After reloading, no collisions were left without a local authority.
 
 ### 3. Power Query pipeline
-Built on DfT's 1979–latest bulk files for collisions, casualties and vehicles, filtered to 2016–2025 (for scale, 2025 alone has 101,525 collisions, 127,883 casualties and 183,948 vehicles):
+Built on DfT's **1979–latest bulk files** for collisions, casualties and vehicles, filtered to 2016–2025 (for scale, 2025 alone has 101,525 collisions, 127,883 casualties and 183,948 vehicles):
 
-- Year filter applied first, so 1979–2015 rows never reach the model -1 and 99 ("missing" / "unknown" codes) converted to null, so they can't be counted as real values
+- Year filter applied first, so 1979–2015 rows never reach the model
+- `-1` and `99` ("missing" / "unknown" codes) converted to null, so they can't be counted as real values
 - Explicit column types (fixed a type-inference error on the ONS local authority code column)
 - Date and time conversion, readable label columns (sex, age band, casualty class, propulsion), e-scooter flag
 - Unused columns removed; staging queries not loaded into the model
@@ -56,7 +69,7 @@ Built on DfT's 1979–latest bulk files for collisions, casualties and vehicles,
 - **3 fact tables:** collisions, casualties, vehicles
 - **6 dimension tables:** date, geography, severity, speed limit, casualty type, vehicle type
 - `dim_date` includes policy-period flags for the Highway Code revision and the Wales 20mph limit
-- An inactive role-playing relationship (casualty severity → `dim_severity`) for use with `USERELATIONSHIP`
+- A role-playing relationship: `dim_severity` filters collisions by collision severity (active) and casualties by their own severity (inactive, switched on with `USERELATIONSHIP` in the measure `Casualties by Own Severity`). Without it, a passenger slightly hurt in a fatal collision would be counted as "Fatal"
 
 ![Data Model](images/data_model.png)
 
@@ -65,16 +78,17 @@ Built on DfT's 1979–latest bulk files for collisions, casualties and vehicles,
 - [x] Power Query pipeline for collisions, casualties and vehicles
 - [x] Star schema with date, geography, severity, speed limit, casualty and vehicle type dimensions
 - [x] Local authority code mapping (49,415 records fixed)
-- [x] Validation page: collisions, casualties and fatalities match DfT for every year 2016–2025
-- [ ] Core DAX measures: rates, year-on-year change, local authority ranking
+- [x] Validation page: collisions, casualties, fatalities and adjusted KSI match DfT for every year 2016–2025
+- [x] Finding 1: are roads getting safer, and who is hurt? (index measures, road user grouping with `SWITCH`, dashboard page 1)
+- [ ] Rates per population and local authority ranking
 - [ ] SQLite layer and SQL queries
 - [ ] Wales 20mph difference-in-differences analysis
-- [ ] Dashboard (2 pages) and one-page insight summary
+- [ ] Dashboard page 2 (where, and Wales 20mph) and one-page insight summary
 - [ ] Walkthrough video
 
 ## Data
 
-- **Source:** [DfT road safety open data (STATS19)](https://www.data.gov.uk/dataset/cb7ae6f0-4be6-4935-9277-47e5ce24a11f/road-safety-data): collisions, casualties and vehicles, 2016–2025. Contains public sector information licensed under the Open Government Licence v3.0.
+- **Source:** [DfT road safety open data (STATS19)](https://www.data.gov.uk/dataset/cb7ae6f0-4be6-4935-9277-47e5ce24a11f/road-safety-data): collisions, casualties and vehicles (1979–latest bulk files, filtered to 2016–2025). Contains public sector information licensed under the Open Government Licence v3.0.
 - **Local authority lookups:** ONS code-change lookups.
 - Raw files are not stored in this repository because of their size. Download them from the link above to reproduce.
 
