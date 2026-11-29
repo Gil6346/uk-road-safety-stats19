@@ -1,0 +1,42 @@
+relationship 3191cc40-6816-4917-9bb4-8541ca3cb716
+	joinOnDateBehavior: datePartOnly
+	fromColumn: dim_date.Date
+	toColumn: LocalDateTable_ed5c0d93-66ca-4f4f-89dc-a69c304ef23a.Date
+
+relationship 2b55dc76-452f-5e4a-00aa-0f0cb0c07250
+	fromColumn: fact_collisions.date
+	toColumn: dim_date.Date
+
+relationship b6ac44d3-10a8-32a6-f835-0392cda923ce
+	fromColumn: fact_collisions.collision_severity
+	toColumn: dim_severity.severity_id
+
+relationship 73b5894e-a1b3-6d63-e755-744f1aab05ca
+	fromColumn: fact_collisions.speed_limit
+	toColumn: dim_speed_limit.code
+
+relationship d8251fff-ff2f-25b1-2e0a-746eee20845f
+	isActive: false
+	fromColumn: fact_casualties.casualty_severity
+	toColumn: dim_severity.severity_id
+
+relationship 57a28258-471c-6bdd-b432-6ebe675acb32
+	fromColumn: fact_casualties.casualty_type
+	toColumn: dim_casualty_type.casualty_type_id
+
+relationship 2fdb9036-a370-7ba4-90e9-1ffdd9efec6c
+	fromColumn: fact_vehicles.vehicle_type
+	toColumn: dim_vehicle_type.vehicle_type_id
+
+relationship ea7b18f0-8df3-ebe4-a9d0-4e08f7c97c43
+	fromColumn: fact_casualties.collision_index
+	toColumn: fact_collisions.collision_index
+
+relationship 126ee56d-7a1e-c1ea-df2c-f84909a572ad
+	fromColumn: fact_vehicles.collision_index
+	toColumn: fact_collisions.collision_index
+
+relationship AutoDetected_b7873ef8-2455-48d0-93aa-1bd14c359443
+	fromColumn: fact_collisions.la_code
+	toColumn: dim_geography.la_code
+

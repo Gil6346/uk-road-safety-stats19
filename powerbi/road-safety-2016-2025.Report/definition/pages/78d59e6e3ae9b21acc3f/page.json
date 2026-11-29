@@ -1,0 +1,13 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "78d59e6e3ae9b21acc3f",
+  "displayName": "Are roads safer?",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "pageBinding": {
+    "name": "3bcc8cbe4277c192cdfc",
+    "type": "Default",
+    "parameters": []
+  }
+}

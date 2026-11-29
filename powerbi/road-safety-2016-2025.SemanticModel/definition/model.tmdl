@@ -1,0 +1,32 @@
+model Model
+	culture: en-GB
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-GB
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["fact_collisions","fact_casualties","fact_vehicles","dim_severity","dim_casualty_type","dim_vehicle_type","dim_speed_limit","dim_geography","_Measure","ref_dft_official"]
+
+annotation PBI_ProTooling = ["CalcGroup","DaxQueryView_Desktop","DevMode"]
+
+ref table dim_severity
+ref table dim_casualty_type
+ref table dim_vehicle_type
+ref table fact_collisions
+ref table DateTableTemplate_63c0630e-7a4a-481c-986a-f6d22ca8260d
+ref table fact_casualties
+ref table fact_vehicles
+ref table dim_speed_limit
+ref table dim_date
+ref table LocalDateTable_ed5c0d93-66ca-4f4f-89dc-a69c304ef23a
+ref table dim_geography
+ref table _Measure
+ref table ref_dft_official
+
+ref cultureInfo en-GB
+

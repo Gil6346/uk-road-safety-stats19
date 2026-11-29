@@ -1,0 +1,244 @@
+table fact_collisions
+	lineageTag: d921b1ec-c391-4c2f-878c-3c9aa10acb69
+
+	column collision_index
+		dataType: string
+		lineageTag: b0228991-f515-45b3-a3fd-cfd0763a9b42
+		summarizeBy: none
+		sourceColumn: collision_index
+
+		annotation SummarizationSetBy = Automatic
+
+	column collision_year
+		dataType: int64
+		formatString: 0
+		lineageTag: 791f11c4-f9ad-47de-b515-1eed1f43811a
+		summarizeBy: none
+		sourceColumn: collision_year
+
+		annotation SummarizationSetBy = User
+
+	column date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 66296781-0bce-40bd-aa7c-8b55c7624b4a
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column time
+		dataType: dateTime
+		formatString: Long Time
+		lineageTag: f4ad899c-9d9f-4ca8-800d-dc919a142488
+		summarizeBy: none
+		sourceColumn: time
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Time
+
+	column collision_severity
+		dataType: int64
+		formatString: 0
+		lineageTag: 1268fa03-3833-48be-a45f-e2cb5a4c6d9f
+		summarizeBy: none
+		sourceColumn: collision_severity
+
+		annotation SummarizationSetBy = Automatic
+
+	column number_of_vehicles
+		dataType: int64
+		formatString: 0
+		lineageTag: 47c0dea6-8d92-4572-be51-ec91d1760f2b
+		summarizeBy: sum
+		sourceColumn: number_of_vehicles
+
+		annotation SummarizationSetBy = Automatic
+
+	column number_of_casualties
+		dataType: int64
+		formatString: 0
+		lineageTag: f0b4732d-4f95-4735-8333-94e37f2fbed5
+		summarizeBy: sum
+		sourceColumn: number_of_casualties
+
+		annotation SummarizationSetBy = Automatic
+
+	column la_code
+		dataType: string
+		lineageTag: e1708e75-d916-4b25-9e3b-84741388557b
+		summarizeBy: none
+		sourceColumn: la_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column first_road_class
+		dataType: int64
+		formatString: 0
+		lineageTag: 43cbaa84-9526-4152-ac17-36b16a7747dc
+		summarizeBy: none
+		sourceColumn: first_road_class
+
+		annotation SummarizationSetBy = User
+
+	column road_type
+		dataType: int64
+		formatString: 0
+		lineageTag: 3e954cd7-11eb-442f-9b16-1051c2510cd1
+		summarizeBy: none
+		sourceColumn: road_type
+
+		annotation SummarizationSetBy = User
+
+	column speed_limit
+		dataType: int64
+		formatString: 0
+		lineageTag: 46cdee2d-5761-44e8-86d3-fd4885ca6574
+		summarizeBy: none
+		sourceColumn: speed_limit
+
+		annotation SummarizationSetBy = Automatic
+
+	column light_conditions
+		dataType: int64
+		formatString: 0
+		lineageTag: 881b3135-85f7-4cb7-b303-b1de640bc603
+		summarizeBy: none
+		sourceColumn: light_conditions
+
+		annotation SummarizationSetBy = User
+
+	column weather_conditions
+		dataType: int64
+		formatString: 0
+		lineageTag: 08724531-7ac2-4327-8ddf-29bb0f5e26f9
+		summarizeBy: none
+		sourceColumn: weather_conditions
+
+		annotation SummarizationSetBy = User
+
+	column road_surface_conditions
+		dataType: int64
+		formatString: 0
+		lineageTag: fd50d1e9-4acb-4639-a601-131d4b061c06
+		summarizeBy: none
+		sourceColumn: road_surface_conditions
+
+		annotation SummarizationSetBy = User
+
+	column urban_or_rural_area
+		dataType: int64
+		formatString: 0
+		lineageTag: 86ce3bfe-d19f-4d7f-930a-48961d7b00dd
+		summarizeBy: none
+		sourceColumn: urban_or_rural_area
+
+		annotation SummarizationSetBy = User
+
+	column longitude
+		dataType: double
+		lineageTag: 2453d263-f70f-44e9-9aba-8430748b0d0a
+		summarizeBy: none
+		sourceColumn: longitude
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column latitude
+		dataType: double
+		lineageTag: 96ddd1da-58d7-4516-8531-511686e97dff
+		summarizeBy: none
+		sourceColumn: latitude
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column collision_adjusted_severity_serious
+		dataType: double
+		lineageTag: a21a27df-d84e-4b28-9da6-4115ae2eddca
+		summarizeBy: sum
+		sourceColumn: collision_adjusted_severity_serious
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition fact_collisions = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(
+				        File.Contents("C:\Users\gil_t\Documents\DataAnalyst_Portfolio\road-safety-england-20162025\uk-road-safety-stats19\data\raw\dft-road-casualty-statistics-collision-1979-latest-published-year.csv"),
+				        [Delimiter=",", Columns=44, Encoding=65001, QuoteStyle=QuoteStyle.None]
+				    ),
+				    promoted_headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				
+				    changed_types_initial = Table.TransformColumnTypes(promoted_headers, {
+				        {"collision_index",             type text},
+				        {"collision_year",              Int64.Type},
+				        {"date",                        type text},
+				        {"time",                        type text},
+				        {"local_authority_ons_district",type text},
+				        {"collision_severity",          Int64.Type},
+				        {"collision_adjusted_severity_serious", Decimal.Type},
+				        {"number_of_vehicles",          Int64.Type},
+				        {"number_of_casualties",        Int64.Type},
+				        {"first_road_class",            Int64.Type},
+				        {"road_type",                   Int64.Type},
+				        {"speed_limit",                 Int64.Type},
+				        {"light_conditions",            Int64.Type},
+				        {"weather_conditions",          Int64.Type},
+				        {"road_surface_conditions",     Int64.Type},
+				        {"urban_or_rural_area",         Int64.Type},
+				        {"longitude",                   type number},
+				        {"latitude",                    type number}
+				    }),
+				
+				    filtered_years = Table.SelectRows(changed_types_initial,
+				        each [collision_year] >= 2016
+				    ),
+				
+				    kept_columns = Table.SelectColumns(filtered_years, {
+				        "collision_index", "collision_year", "date", "time",
+				        "local_authority_ons_district", "collision_severity", "collision_adjusted_severity_serious", "number_of_vehicles",
+				        "number_of_casualties", "first_road_class", "road_type", "speed_limit",
+				        "light_conditions", "weather_conditions", "road_surface_conditions", "urban_or_rural_area",
+				        "longitude", "latitude"
+				    }),
+				
+				    replace_neg1 = Table.ReplaceValue(kept_columns, -1, null,
+				        Replacer.ReplaceValue,
+				        {"collision_severity", "collision_adjusted_severity_serious", "number_of_vehicles", "number_of_casualties",
+				         "first_road_class", "road_type", "speed_limit", "light_conditions", "weather_conditions",
+				         "road_surface_conditions", "urban_or_rural_area"}
+				    ),
+				
+				    replace_99 = Table.ReplaceValue(replace_neg1, 99, null,
+				        Replacer.ReplaceValue,
+				        {"speed_limit", "weather_conditions"}
+				    ),
+				
+				    convert_date = Table.TransformColumns(replace_99, {
+				        {"date", each Date.FromText(_, [Format="dd/MM/yyyy"]), type date}
+				    }),
+				
+				    convert_time = Table.TransformColumns(convert_date, {
+				        {"time", each try Time.FromText(_) otherwise null, type time}
+				    }),
+				
+				    renamed = Table.RenameColumns(convert_time, {
+				        {"local_authority_ons_district", "la_code"}
+				    })
+				
+				in
+				    renamed
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

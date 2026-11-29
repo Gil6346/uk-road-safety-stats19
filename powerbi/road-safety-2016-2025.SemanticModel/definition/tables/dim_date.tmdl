@@ -1,0 +1,125 @@
+table dim_date
+	lineageTag: b7c8ff6b-26b0-41c3-a458-86662404968e
+
+	column Date
+		formatString: General Date
+		lineageTag: 2f800c7c-89f3-45d6-8a39-8e8098e3033e
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Date]
+
+		variation Variation
+			isDefault
+			relationship: 3191cc40-6816-4917-9bb4-8541ca3cb716
+			defaultHierarchy: LocalDateTable_ed5c0d93-66ca-4f4f-89dc-a69c304ef23a.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column year
+		formatString: 0
+		lineageTag: 3da32a95-31cb-43e1-90f2-9958e81525a4
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [year]
+
+		annotation SummarizationSetBy = User
+
+	column quarter
+		lineageTag: b9c8f659-3ffe-4b32-a10f-90d76d445591
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [quarter]
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_num
+		formatString: 0
+		lineageTag: e1a4bc15-6656-4930-9c73-3f0b5dc1a9ce
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [month_num]
+
+		annotation SummarizationSetBy = User
+
+	column month_name
+		lineageTag: 925698e0-76cd-47d8-bf33-14667b81cdc1
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [month_name]
+		sortByColumn: month_num
+
+		annotation SummarizationSetBy = Automatic
+
+	column year_month
+		lineageTag: c4e123e6-50a4-4108-b801-6c71cb58471d
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [year_month]
+
+		annotation SummarizationSetBy = Automatic
+
+	column weekday_num
+		formatString: 0
+		lineageTag: 956133a7-f7af-4be2-b6f1-a22a2ed6c44c
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [weekday_num]
+
+		annotation SummarizationSetBy = User
+
+	column weekday_name
+		lineageTag: c0e87fb0-bf80-4101-91f2-16fdeaba5208
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [weekday_name]
+		sortByColumn: weekday_num
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_weekend
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 442b8f10-0998-41bd-a440-d9f84398dc96
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [is_weekend]
+
+		annotation SummarizationSetBy = Automatic
+
+	column highway_code_period
+		lineageTag: e5987344-d3c1-4191-a058-7c57690d806f
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [highway_code_period]
+
+		annotation SummarizationSetBy = Automatic
+
+	column wales_20mph_period
+		lineageTag: c8ac1e7e-abff-400a-b21d-181aa0ef9142
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [wales_20mph_period]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_date = calculated
+		mode: import
+		source =
+				
+				ADDCOLUMNS(
+				    CALENDAR(DATE(2016, 1, 1), DATE(2025, 12, 31)),
+				    "year", YEAR([Date]),
+				    "quarter", "Q" & QUARTER([Date]),
+				    "month_num", MONTH([Date]),
+				    "month_name", FORMAT([Date], "MMM"),
+				    "year_month", FORMAT([Date], "YYYY-MM"),
+				    "weekday_num", WEEKDAY([Date], 2),
+				    "weekday_name", FORMAT([Date], "ddd"),
+				    "is_weekend", WEEKDAY([Date], 2) >= 6,
+				    "highway_code_period",
+				        IF([Date] < DATE(2022, 1, 29), "Pre Highway Code change", "Post Highway Code change"),
+				    "wales_20mph_period",
+				        IF([Date] < DATE(2023, 9, 17), "Pre 20mph (Wales)", "Post 20mph (Wales)")
+				)
+
+	annotation PBI_Id = d0ec0a8d0f3a4eeea5a4db520009eb39
+

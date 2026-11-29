@@ -1,0 +1,136 @@
+table dim_geography
+	lineageTag: 23b0a56e-7a8a-4ebf-bd16-662f43e68594
+
+	column region_name
+		dataType: string
+		lineageTag: fd4773f4-9b3d-4853-b2ee-d28ae36d7bbb
+		summarizeBy: none
+		sourceColumn: region_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column country
+		dataType: string
+		lineageTag: 80f920c3-a144-4674-bb4f-cb8dfb13cbef
+		summarizeBy: none
+		sourceColumn: country
+
+		annotation SummarizationSetBy = Automatic
+
+	column current_la_code
+		dataType: string
+		lineageTag: c26424d4-9bbe-416a-88b2-274dbd3493c4
+		summarizeBy: none
+		sourceColumn: current_la_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column current_la_name
+		dataType: string
+		lineageTag: a097ed8b-a624-4905-b8dd-118bf73029ae
+		summarizeBy: none
+		sourceColumn: current_la_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_legacy_code
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: fbfc8fef-34b7-4141-bb04-4a265bf8a130
+		summarizeBy: none
+		sourceColumn: is_legacy_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column la_code
+		dataType: string
+		lineageTag: f3176484-d872-4b4a-9b01-5126afe6dd75
+		summarizeBy: none
+		sourceColumn: la_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column la_name
+		dataType: string
+		lineageTag: 5ef455e5-e733-4e22-8ae9-52d2541cb7fb
+		summarizeBy: none
+		sourceColumn: la_name
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_geography = m
+		mode: import
+		source =
+				let
+				    ward_raw = Csv.Document(
+				        File.Contents("C:\Users\gil_t\Documents\DataAnalyst_Portfolio\road-safety-england-20162025\uk-road-safety-stats19\data\lookups\Ward_to_Local_Authority_District_(May_2026)_Lookup_in_the_UK.csv"),
+				        [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    ward_h = Table.PromoteHeaders(ward_raw, [PromoteAllScalars=true]),
+				    la_distinct = Table.Distinct(Table.SelectColumns(ward_h, {"LAD26CD", "LAD26NM"})),
+				
+				    region_raw = Csv.Document(
+				        File.Contents("C:\Users\gil_t\Documents\DataAnalyst_Portfolio\road-safety-england-20162025\uk-road-safety-stats19\data\lookups\Local_Authority_District_to_Region_(April_2025)_Lookup_in_EN_v2.csv"),
+				        [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    region_h = Table.PromoteHeaders(region_raw, [PromoteAllScalars=true]),
+				    region_cols = Table.SelectColumns(region_h, {"LAD25CD", "RGN25NM"}),
+				
+				    joined = Table.NestedJoin(la_distinct, {"LAD26CD"}, region_cols, {"LAD25CD"}, "r", JoinKind.LeftOuter),
+				
+				    expanded = Table.ExpandTableColumn(joined, "r", {"RGN25NM"}, {"region_england"}),
+				
+				    renamed = Table.RenameColumns(expanded, {{"LAD26CD", "la_code"}, {"LAD26NM", "la_name"}}),
+				
+				    // Removing Northern Ireland
+				    gb_only = Table.SelectRows(renamed, each List.Contains({"E", "W", "S"}, Text.Start([la_code], 1))),
+				
+				    with_country = Table.AddColumn(gb_only, "country", each
+				        if Text.StartsWith([la_code], "E") then "England"
+				        else if Text.StartsWith([la_code], "W") then "Wales"
+				        else "Scotland", type text),
+				
+				    with_region = Table.AddColumn(with_country, "region_name", each
+				        if [region_england] <> null then [region_england] else [country], type text),
+				
+				    final = Table.SelectColumns(with_region, {"la_code", "la_name", "region_name", "country"}),
+				    typed = Table.TransformColumnTypes(final, {{"la_code", type text}, {"la_name", type text}, {"region_name", type text}, {"country", type text}}),
+				
+				    heathrow = #table(
+				        type table [la_code = text, la_name = text, region_name = text, country = text],
+				        {{"EHEATHROW", "Heathrow Airport", "London", "England"}}
+				    ),
+				    current_rows = Table.Combine({typed, heathrow}),
+				    current_final = Table.AddColumn(
+				        Table.AddColumn(
+				            Table.AddColumn(current_rows, "current_la_code", each [la_code], type text),
+				            "current_la_name", each [la_name], type text),
+				        "is_legacy_code", each false, type logical),
+				
+				    changes_raw = Csv.Document(
+				        File.Contents("C:\Users\gil_t\Documents\DataAnalyst_Portfolio\road-safety-england-20162025\uk-road-safety-stats19\data\lookups\ONS_la_code_changes_2011_2025.csv"),
+				        [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    changes_h = Table.PromoteHeaders(changes_raw, [PromoteAllScalars=true]),
+				    changes_sel = Table.SelectColumns(changes_h, {"LAD24CD", "LAD24NM", "LAD25CD"}),
+				    changes_ren = Table.RenameColumns(changes_sel,
+				        {{"LAD24CD", "la_code"}, {"LAD24NM", "la_name"}, {"LAD25CD", "step1_code"}}),
+				
+				    chain_join = Table.NestedJoin(changes_ren, {"step1_code"}, changes_ren, {"la_code"}, "nxt", JoinKind.LeftOuter),
+				    chain_exp = Table.ExpandTableColumn(chain_join, "nxt", {"step1_code"}, {"step2_code"}),
+				    with_final = Table.AddColumn(chain_exp, "current_la_code",
+				        each if [step2_code] <> null then [step2_code] else [step1_code], type text),
+				    legacy_raw = Table.SelectColumns(with_final, {"la_code", "la_name", "current_la_code"}),
+				
+				    legacy_join = Table.NestedJoin(legacy_raw, {"current_la_code"}, current_rows, {"la_code"}, "cur", JoinKind.LeftOuter),
+				    legacy_exp = Table.ExpandTableColumn(legacy_join, "cur",
+				        {"la_name", "region_name", "country"}, {"current_la_name", "region_name", "country"}),
+				    legacy_flag = Table.AddColumn(legacy_exp, "is_legacy_code", each true, type logical),
+				    legacy_final = Table.SelectColumns(legacy_flag,
+				        {"la_code", "la_name", "region_name", "country", "current_la_code", "current_la_name", "is_legacy_code"}),
+				
+				    result = Table.Combine({current_final, legacy_final})
+				in
+				    result
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

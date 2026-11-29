@@ -1,0 +1,198 @@
+table fact_casualties
+	lineageTag: 95a42dac-3328-4943-ae80-3fb045c91fff
+
+	column collision_index
+		dataType: string
+		lineageTag: 679cb908-9d51-4cba-a5e3-d9009104d757
+		summarizeBy: none
+		sourceColumn: collision_index
+
+		annotation SummarizationSetBy = Automatic
+
+	column vehicle_reference
+		dataType: int64
+		formatString: 0
+		lineageTag: 43665f4a-5d0f-4772-b70d-deb875626c15
+		summarizeBy: none
+		sourceColumn: vehicle_reference
+
+		annotation SummarizationSetBy = User
+
+	column casualty_reference
+		dataType: int64
+		formatString: 0
+		lineageTag: ca27a3f0-ed08-4e65-9b66-7f8a26cb0acf
+		summarizeBy: none
+		sourceColumn: casualty_reference
+
+		annotation SummarizationSetBy = User
+
+	column age_band_of_casualty
+		dataType: int64
+		formatString: 0
+		lineageTag: 75a91253-abe6-47d3-ac52-b816f0eeb736
+		summarizeBy: none
+		sourceColumn: age_band_of_casualty
+
+		annotation SummarizationSetBy = User
+
+	column casualty_severity
+		dataType: int64
+		formatString: 0
+		lineageTag: 4feea345-fa05-4ab2-80ad-dee1262b4d47
+		summarizeBy: none
+		sourceColumn: casualty_severity
+
+		annotation SummarizationSetBy = User
+
+	column casualty_type
+		dataType: int64
+		formatString: 0
+		lineageTag: 3ee92b37-3b13-493c-96db-86caf6f1421e
+		summarizeBy: none
+		sourceColumn: casualty_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column casualty_class_label
+		dataType: string
+		lineageTag: 33cee5a0-f62a-4ca2-b6fb-2562e00d1a5a
+		summarizeBy: none
+		sourceColumn: casualty_class_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column sex_label
+		dataType: string
+		lineageTag: c4290fb5-6d79-4ff6-955a-e2b953ef8b7c
+		summarizeBy: none
+		sourceColumn: sex_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column age_band_label
+		dataType: string
+		lineageTag: 19cd6d67-7e86-4ac9-8417-f67b8a3f2208
+		summarizeBy: none
+		sourceColumn: age_band_label
+		sortByColumn: age_band_of_casualty
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_escooter
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 2e7632e8-7880-4e49-9b8d-5e072f96ce91
+		summarizeBy: none
+		sourceColumn: is_escooter
+
+		annotation SummarizationSetBy = Automatic
+
+	column casualty_adjusted_severity_serious
+		dataType: double
+		lineageTag: 9b7e9efc-cb5a-4786-a949-5801be1bb076
+		summarizeBy: sum
+		sourceColumn: casualty_adjusted_severity_serious
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition fact_casualties = m
+		mode: import
+		source = ```
+				let
+				    Source = Csv.Document(
+				        File.Contents("C:\Users\gil_t\Documents\DataAnalyst_Portfolio\road-safety-england-20162025\uk-road-safety-stats19\data\raw\dft-road-casualty-statistics-casualty-1979-latest-published-year.csv"),
+				        [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.None]
+				    ),
+				    promoted_headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				
+				    changed_types_initial = Table.TransformColumnTypes(promoted_headers, {
+				        {"collision_index",         type text},
+				        {"collision_year",          Int64.Type},
+				        {"vehicle_reference",       Int64.Type},
+				        {"casualty_reference",      Int64.Type},
+				        {"casualty_class",          Int64.Type},
+				        {"sex_of_casualty",         Int64.Type},
+				        {"age_band_of_casualty",    Int64.Type},
+				        {"casualty_severity",       Int64.Type},
+				        {"casualty_adjusted_severity_serious",  Decimal.Type},
+				        {"casualty_type",           Int64.Type},
+				        {"escooter_flag",           Int64.Type}
+				    }),
+				
+				    filtered_years = Table.SelectRows(changed_types_initial,
+				        each [collision_year] >= 2016
+				    ),
+				
+				    kept_columns = Table.SelectColumns(filtered_years, {
+				        "collision_index", "collision_year", "vehicle_reference", "casualty_reference",
+				        "casualty_class", "sex_of_casualty", "age_band_of_casualty",
+				        "casualty_severity", "casualty_adjusted_severity_serious", "casualty_type", "escooter_flag"
+				    }),
+				
+				    replace_neg1 = Table.ReplaceValue(kept_columns, -1, null,
+				        Replacer.ReplaceValue,
+				        {"casualty_class", "sex_of_casualty", "casualty_severity", "casualty_adjusted_severity_serious",
+				         "casualty_type", "escooter_flag"}
+				    ),
+				
+				    replace_9_unknown = Table.ReplaceValue(replace_neg1, 9, null,
+				        Replacer.ReplaceValue,
+				        {"sex_of_casualty"}
+				    ),
+				
+				    add_casualty_class_label = Table.AddColumn(replace_9_unknown, "casualty_class_label",
+				        each
+				            if [casualty_class] = 1 then "Driver or rider"
+				            else if [casualty_class] = 2 then "Passenger"
+				            else if [casualty_class] = 3 then "Pedestrian"
+				            else "Unknown",
+				            type text
+				    ),
+				
+				    add_age_label = Table.AddColumn(add_casualty_class_label, "age_band_label",
+				        each 
+				            if [age_band_of_casualty] = 1 then "0-5"
+				            else if [age_band_of_casualty] = 2 then "6-10"
+				            else if [age_band_of_casualty] = 3 then "11-15"
+				            else if [age_band_of_casualty] = 4 then "16-20"
+				            else if [age_band_of_casualty] = 5 then "21-25"
+				            else if [age_band_of_casualty] = 6 then "26-35"
+				            else if [age_band_of_casualty] = 7 then "36-45"
+				            else if [age_band_of_casualty] = 8 then "46-55"
+				            else if [age_band_of_casualty] = 9 then "56-65"
+				            else if [age_band_of_casualty] = 10 then "66-75"
+				            else if [age_band_of_casualty] = 11 then "Over 75"
+				            else null,
+				            type text
+				    ),
+				
+				    add_sex_label = Table.AddColumn(add_age_label, "sex_label",
+				        each
+				            if [sex_of_casualty] = 1 then "Male"
+				            else if [sex_of_casualty] = 2 then "Female"
+				            else "Not Known",
+				            type text
+				    ),
+				
+				    add_escooter_logical = Table.AddColumn(add_sex_label, "is_escooter",
+				        each
+				            [escooter_flag] = 1,
+				            type logical
+				    ),
+				
+				    #"Reordered Columns" = Table.ReorderColumns(add_escooter_logical,{"collision_index", "collision_year", "vehicle_reference", "casualty_reference", "casualty_class", "casualty_class_label", "sex_of_casualty", "sex_label", "age_band_of_casualty", "age_band_label", "casualty_severity", "casualty_adjusted_severity_serious", "casualty_type", "escooter_flag", "is_escooter"}),
+				    #"Removed Columns" = Table.RemoveColumns(#"Reordered Columns",{"collision_year", "casualty_class", "sex_of_casualty", "escooter_flag"})
+				
+				in
+				    #"Removed Columns"
+				```
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

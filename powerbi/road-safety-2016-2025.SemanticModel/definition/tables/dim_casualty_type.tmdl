@@ -1,0 +1,102 @@
+table dim_casualty_type
+	lineageTag: fae65ebd-14d3-4f29-948e-6ba2428c1c67
+
+	column casualty_type_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 2f9ab932-a697-40c6-a862-813680a47214
+		summarizeBy: none
+		sourceColumn: casualty_type_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column casualty_type_label
+		dataType: string
+		lineageTag: 0b934f24-9df1-4b73-beac-5d51b03bf0de
+		summarizeBy: none
+		sourceColumn: casualty_type_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_vulnerable_road_user
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 37b7f931-c8f4-47de-8fb9-30a3aa9e7f29
+		summarizeBy: none
+		sourceColumn: is_vulnerable_road_user
+
+		annotation SummarizationSetBy = Automatic
+
+	column road_user_group =
+			
+			VAR _l = LOWER(dim_casualty_type[casualty_type_label])
+			RETURN SWITCH(TRUE(),
+			    CONTAINSSTRING(_l, "pedestrian"), "Pedestrian",
+			    CONTAINSSTRING(_l, "cyclist"), "Pedal cyclist",
+			    CONTAINSSTRING(_l, "motorcycle"), "Motorcyclist",
+			    CONTAINSSTRING(_l, "car"), "Car occupant",
+			    "Other")
+		lineageTag: 25368378-f4c6-49c8-b1b2-e85980a62be5
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_casualty_type = m
+		mode: import
+		source =
+				let
+				    casualty_type = Table.FromRows(
+				        {
+				            {0,  "Pedestrian"},
+				            {1,  "Cyclist"},
+				            {2,  "Motorcycle 50cc and under rider/passenger"},
+				            {3,  "Motorcycle 125cc and under rider/passenger"},
+				            {4,  "Motorcycle over 125cc to 500cc rider/passenger"},
+				            {5,  "Motorcycle over 500cc rider/passenger"},
+				            {8,  "Taxi/Private hire car occupant"},
+				            {9,  "Car occupant"},
+				            {10, "Minibus occupant (8-16 seats)"},
+				            {11, "Bus or coach occupant (17+ seats)"},
+				            {16, "Horse rider"},
+				            {17, "Agricultural vehicle occupant"},
+				            {18, "Tram occupant"},
+				            {19, "Van/Goods vehicle (<=3.5t) occupant"},
+				            {20, "Goods vehicle (3.5t-7.5t) occupant"},
+				            {21, "Goods vehicle (>=7.5t) occupant"},
+				            {22, "Mobility scooter rider"},
+				            {23, "E-motorcycle / Personal Powered Transporter"},
+				            {90, "Other vehicle occupant"},
+				            {97, "Motorcycle - unknown cc"},
+				            {98, "Goods vehicle - unknown weight occupant"},
+				            {99, "Unknown vehicle type"},
+				            {-1, "Data missing"}
+				        },
+				        type table [casualty_type_id = Int64.Type, casualty_type_label = text]
+				    ),
+				
+				    casualty_class = Table.FromRows(
+				        {
+				            {1, "Driver or rider"},
+				            {2, "Passenger"},
+				            {3, "Pedestrian"}
+				        },
+				        type table [casualty_class_id = Int64.Type, casualty_class_label = text]
+				    ),
+				
+				    // Add a helper column to identify vulnerable road users (for Q5)
+				    with_vru_flag = Table.AddColumn(
+				        casualty_type,
+				        "is_vulnerable_road_user",
+				        each if [casualty_type_id] = 0 then true      // Pedestrian
+				             else if [casualty_type_id] = 1 then true  // Cyclist
+				             else if [casualty_type_id] >= 2 and [casualty_type_id] <= 5 then true  // Motorcyclists
+				             else false,
+				        type logical
+				    )
+				in
+				    with_vru_flag
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

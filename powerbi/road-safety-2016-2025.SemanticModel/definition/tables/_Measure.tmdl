@@ -1,0 +1,312 @@
+table _Measure
+	lineageTag: e73f7695-158b-422f-95e6-4c66c6e521db
+
+	measure 'Orphan Casualties' =
+			
+			COUNTROWS(
+			    FILTER(
+			        fact_casualties,
+			        ISBLANK(
+			            RELATED(fact_collisions[collision_index])
+			        )
+			    )
+			) + 0
+		formatString: 0
+		displayFolder: checks\validation\internal_consistency
+		lineageTag: 0b16b300-b1f3-45d6-a35f-91a4caedf027
+
+	measure 'Total Collisions' =
+			
+			COUNTROWS(fact_collisions)
+		formatString: 0
+		displayFolder: checks\validation\model_counts
+		lineageTag: 68db33cd-d661-4469-adae-ce6a375248b7
+
+	measure 'Total Casualties' =
+			
+			COUNTROWS(fact_casualties)
+		formatString: 0
+		displayFolder: checks\validation\model_counts
+		lineageTag: b4321347-31f7-4786-b07b-428b24fed98b
+
+	measure 'Serious Casualties (Adjusted)' =
+			
+			CALCULATE(
+			    SUM(fact_casualties[casualty_adjusted_severity_serious]),
+			    fact_casualties[casualty_severity] <> 1
+			)
+		displayFolder: checks\validation\model_counts
+		lineageTag: 07d16adb-70d9-400d-851e-ff2d870375da
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Fatal Casualties' =
+			
+			CALCULATE(
+			    [Total Casualties],
+			    fact_casualties[casualty_severity] = 1
+			)
+		formatString: 0
+		displayFolder: checks\validation\model_counts
+		lineageTag: a5e7a4ae-df62-4a10-9590-a7bfd08272d1
+
+	measure 'KSI Casualties (Adjusted)' =
+			
+			[Fatal Casualties] + [Serious Casualties (Adjusted)]
+		displayFolder: checks\validation\model_counts
+		lineageTag: 7b33c364-334a-4aef-81d8-a35ddf65509d
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure Vehicles =
+			
+			COUNTROWS(fact_vehicles)
+		formatString: 0
+		displayFolder: checks\validation\model_counts
+		lineageTag: 97d0fd54-8597-4b83-8f02-6aa7caa0bcf7
+
+	measure 'Fatal Collisions' =
+			
+			CALCULATE(
+			    COUNTROWS(fact_collisions),
+			    dim_severity[severity_label] = "Fatal"
+			)
+		formatString: 0
+		displayFolder: checks\validation\model_counts
+		lineageTag: 6b52f3b0-58f0-4f43-b711-3fae62fd7122
+
+	measure 'DfT Casualties' =
+			
+			LOOKUPVALUE(
+			    ref_dft_official[Casualties],
+			    ref_dft_official[Year],
+			    SELECTEDVALUE(dim_date[Year])
+			)
+		formatString: 0
+		displayFolder: checks\validation\official_figures_comparison
+		lineageTag: 53c63de4-8136-485d-8b16-3ab0f1d734bf
+
+	measure 'DfT Fatalities' = LOOKUPVALUE(ref_dft_official[Fatalities], ref_dft_official[Year], SELECTEDVALUE(dim_date[Year]))
+		formatString: 0
+		displayFolder: checks\validation\official_figures_comparison
+		lineageTag: 5647cb94-fcf9-4772-b0d4-e05f6e106c65
+
+	measure 'DfT KSI' = LOOKUPVALUE(ref_dft_official[KSI_adjusted], ref_dft_official[Year], SELECTEDVALUE(dim_date[Year]))
+		formatString: 0
+		displayFolder: checks\validation\official_figures_comparison
+		lineageTag: c82df14d-82b1-4788-9926-fbc42ac6abcf
+
+	measure 'Diff Casualties' = [Total Casualties] - [DfT Casualties]
+		formatString: 0
+		displayFolder: checks\validation\official_figures_comparison
+		lineageTag: 1b0546a0-b1c5-4806-b21a-719053ed1ad3
+
+	measure 'Diff Fatalities' = [Fatal Casualties] - [DfT Fatalities]
+		formatString: 0
+		displayFolder: checks\validation\official_figures_comparison
+		lineageTag: 26473c06-16be-48db-8a97-e195b2cb4b4b
+
+	measure 'Diff KSI' = ROUND([KSI Casualties (Adjusted)], 0) - [DfT KSI]
+		displayFolder: checks\validation\official_figures_comparison
+		lineageTag: d6aff00c-c462-4ec3-b8c8-18f9c15d04c8
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Check Status' =
+			
+			VAR _years = HASONEVALUE(dim_date[Year])
+			VAR _ok =
+			    [Diff Casualties] = 0 && [Diff Fatalities] = 0 && ABS([Diff KSI]) <= 1
+			RETURN
+			    IF(NOT _years, BLANK(), IF(_ok, "✓ Match", "✗ Check"))
+		displayFolder: checks\validation\official_figures_comparison
+		lineageTag: 1883c126-8ff6-4fe6-800d-a9d818067cc4
+
+	measure 'Casualties per Collision' =
+			
+			DIVIDE(
+			    [Total Casualties],
+			    [Total Collisions]
+			)
+		displayFolder: checks\validation\internal_consistency
+		lineageTag: 1dd70937-8890-473d-9bd3-7071d5acdae3
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Fatal Logic OK' =
+			
+			IF(
+			    [Fatal Collisions] <= [Fatal Casualties],
+			    "✓",
+			    "✗"
+			)
+		displayFolder: checks\validation\internal_consistency
+		lineageTag: 8be1769f-6868-49b9-8411-c56ffb2098b0
+
+	measure 'Collisions without LA' = ```
+			
+			CALCULATE(
+			    [Total Collisions],
+			    ISBLANK(dim_geography[la_name])
+			) 
+			```
+		formatString: 0
+		displayFolder: checks\validation\internal_consistency
+		lineageTag: 17a76169-bd71-4526-b6ef-eda8eaf74f14
+
+	measure 'KSI % Change' =
+			
+			DIVIDE(
+			    [KSI End Year] - [KSI Start Year],
+			    [KSI Start Year]
+			)
+		lineageTag: b102a0f3-efdb-47b0-ae7d-7c23d2699806
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Casualties by Own Severity' =
+			
+			CALCULATE(
+			    [Total Casualties],
+			    USERELATIONSHIP(fact_casualties[casualty_severity], dim_severity[severity_id])
+			)
+		formatString: 0
+		lineageTag: f7913c93-129e-4ca7-aeac-5ad4533c7733
+
+	measure 'KSI End Year' =
+			
+			CALCULATE(
+			    [KSI Casualties (Adjusted)],
+			    REMOVEFILTERS(dim_date[year]),
+			    dim_date[year] = MAX(dim_date[year])
+			)
+		lineageTag: 0d020d2d-50da-483d-848b-cfce27964a4e
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Fatalities Start Year' =
+			
+			CALCULATE(
+			    [Fatal Casualties],
+			    REMOVEFILTERS(dim_date),
+			    dim_date[year] = MIN(dim_date[year])
+			)
+		formatString: 0
+		lineageTag: 7aae1091-4c76-4b97-88a4-748930735ea5
+
+	measure 'Fatalities % Change' =
+			
+			DIVIDE(
+			    [Fatalities End Year] - [Fatalities Start Year],
+			    [Fatalities Start Year]
+			)
+		lineageTag: 9cf9d904-232a-42a5-852b-7a2318b8bd73
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'KSI Prev Year' =
+			
+			VAR _y = SELECTEDVALUE(dim_date[year])
+			RETURN CALCULATE(
+			    [KSI Casualties (Adjusted)],
+			    REMOVEFILTERS(dim_date[year]),
+			    dim_date[year] = _y - 1
+			)
+		lineageTag: 5db2ff1e-b753-4326-9467-da5fd9ead8ee
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'KSI YoY %' =
+			
+			DIVIDE(
+			    [KSI Casualties (Adjusted)] - [KSI Prev Year],
+			    [KSI Prev Year]
+			)
+		lineageTag: 952a7ed8-2327-4a67-9fff-84aced2fd3f4
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'KSI Vulnerable Share' =
+			
+			DIVIDE(
+			    CALCULATE(
+			        [KSI Casualties (Adjusted)],
+			        dim_casualty_type[is_vulnerable_road_user] = TRUE()),
+			        [KSI Casualties (Adjusted)]
+			)
+		lineageTag: ed18b9a5-00cb-4990-9e6b-a6018c77aa65
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'KSI Start Year' =
+			
+			CALCULATE(
+			    [KSI Casualties (Adjusted)],
+			    REMOVEFILTERS(dim_date[year]),
+			    dim_date[year] = MIN(dim_date[year])
+			)
+		lineageTag: 41da7555-7e96-4495-8773-4eb615e17576
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Card Label' =
+			
+			MAX(dim_date[year]) & " vs " & MIN(dim_date[year])
+		lineageTag: 03b63cde-c840-471c-a40b-6adfbfa23abf
+
+	measure 'Fatalities End Year' =
+			
+			CALCULATE(
+			    [Fatal Casualties],
+			    REMOVEFILTERS(dim_date),
+			    dim_date[year] = MAX(dim_date[year])
+			)
+		formatString: 0
+		lineageTag: 9be29386-c573-4940-aee4-b249f275234e
+
+	measure 'KSI Index (2016 = 100)' = ```
+			
+			VAR _ksi_2016 = 
+			CALCULATE(
+			    [KSI Casualties (Adjusted)],
+			    REMOVEFILTERS(dim_date),
+			    dim_date[year] = 2016
+			)
+			RETURN DIVIDE(
+			    [KSI Casualties (Adjusted)],
+			    _ksi_2016) * 100
+			```
+		lineageTag: 8b47f533-62b3-4644-942f-0a50e672bf6d
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Fatalities Index (2016 = 100)' = ```
+			
+			VAR _fatalities_2016 = 
+			CALCULATE(
+			    [Fatal Casualties],
+			    REMOVEFILTERS(dim_date),
+			    dim_date[year] = 2016
+			)
+			RETURN DIVIDE(
+			    [Fatal Casualties],
+			    _fatalities_2016) * 100
+			```
+		lineageTag: 9ac61800-9e6b-4d16-9c6e-941e21457063
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition _Measure = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromRows(Json.Document(Binary.Decompress(Binary.FromText("i44FAA==", BinaryEncoding.Base64), Compression.Deflate)), let _t = ((type nullable text) meta [Serialized.Text = true]) in type table [x = _t]),
+				    #"Changed Type" = Table.TransformColumnTypes(Source,{{"x", type text}}),
+				    #"Removed Columns" = Table.RemoveColumns(#"Changed Type",{"x"})
+				in
+				    #"Removed Columns"
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigation
+

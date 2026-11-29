@@ -1,0 +1,5 @@
+EVALUATE
+    FILTER(
+        dim_geography,
+        dim_geography[is_legacy_code] = TRUE()
+    )

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "road-safety-2016-2025"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "e475a6be-53f9-472b-addc-fefb360fd880"
+  }
+}

@@ -1,0 +1,50 @@
+table dim_speed_limit
+	lineageTag: 638136af-f521-4429-8fca-14811ca3e765
+
+	column code
+		dataType: int64
+		formatString: 0
+		lineageTag: 81741201-6a4f-49f8-b024-59d7ed32b5f1
+		summarizeBy: none
+		sourceColumn: code
+
+		annotation SummarizationSetBy = Automatic
+
+	column speed_label
+		dataType: string
+		lineageTag: 3db050e9-f0fe-4566-9cd2-7eff598f9968
+		summarizeBy: none
+		sourceColumn: speed_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column speed_band
+		dataType: string
+		lineageTag: 16063ffd-d022-4153-ad33-e03985181e94
+		summarizeBy: none
+		sourceColumn: speed_band
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_speed_limit = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromRows(
+				        {
+				            {20, "20 mph", "Low (≤30 mph)"},
+				            {30, "30 mph", "Low (≤30 mph)"},
+				            {40, "40 mph", "Medium (40–50 mph)"},
+				            {50, "50 mph", "Medium (40–50 mph)"},
+				            {60, "60 mph", "High (60–70 mph)"},
+				            {70, "70 mph", "High (60–70 mph)"}
+				        },
+				        type table [code = Int64.Type, speed_label = text, speed_band = text]
+				    )
+				in
+				    Source
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

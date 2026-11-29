@@ -1,0 +1,89 @@
+table dim_vehicle_type
+	lineageTag: 03d64bb4-f52a-4be1-821b-e334ee21db7d
+
+	column vehicle_type_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 15e533be-6da4-44d5-9235-e337071e8055
+		summarizeBy: none
+		sourceColumn: vehicle_type_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column vehicle_type_label
+		dataType: string
+		lineageTag: f5aa7c40-a6ac-42e2-bf4d-6134c5853ace
+		summarizeBy: none
+		sourceColumn: vehicle_type_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column vehicle_category
+		dataType: string
+		lineageTag: 29da6c0b-6f62-4db0-9e41-770f2a662bf3
+		summarizeBy: none
+		sourceColumn: vehicle_category
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_vehicle_type = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromRows(
+				        {
+				            {1,  "Pedal cycle",                        "Active travel"},
+				            {2,  "Motorcycle 50cc and under",           "Powered two-wheeler"},
+				            {3,  "Motorcycle 125cc and under",          "Powered two-wheeler"},
+				            {4,  "Motorcycle over 125cc to 500cc",      "Powered two-wheeler"},
+				            {5,  "Motorcycle over 500cc",               "Powered two-wheeler"},
+				            {8,  "Taxi/Private hire car",               "Car/Taxi"},
+				            {9,  "Car",                                 "Car/Taxi"},
+				            {10, "Minibus (8-16 seats)",                "Bus/Minibus"},
+				            {11, "Bus or coach (17+ seats)",            "Bus/Minibus"},
+				            {16, "Ridden horse",                        "Other"},
+				            {17, "Agricultural vehicle",                "Other"},
+				            {18, "Tram",                                "Other"},
+				            {19, "Van/Goods vehicle (<=3.5t)",          "Light goods vehicle"},
+				            {20, "Goods vehicle (3.5t-7.5t)",           "Heavy goods vehicle"},
+				            {21, "Goods vehicle (>=7.5t)",              "Heavy goods vehicle"},
+				            {22, "Mobility scooter",                    "Micro-mobility"},
+				            {23, "E-motorcycle/Personal Powered Transporter", "Micro-mobility"},
+				            {33, "Personal Powered Transporter (2024+)","Micro-mobility"},
+				            {90, "Other vehicle",                       "Other"},
+				            {97, "Motorcycle - unknown cc",             "Powered two-wheeler"},
+				            {98, "Goods vehicle - unknown weight",      "Heavy goods vehicle"},
+				            {99, "Unknown vehicle type",                "Unknown"},
+				            {-1, "Data missing",                        "Unknown"}
+				        },
+				        type table [vehicle_type_id = Int64.Type, vehicle_type_label = text, vehicle_category = text]
+				    ),
+				
+				    propulsion = Table.FromRows(
+				        {
+				            {1,  "Petrol",             "ICE"},
+				            {2,  "Heavy oil (Diesel)", "ICE"},
+				            {3,  "Electric",           "EV"},
+				            {4,  "Steam",              "Other"},
+				            {5,  "Gas",                "Other"},
+				            {6,  "Petrol/Gas (LPG)",   "ICE"},
+				            {7,  "Gas/Bi-fuel",        "Other"},
+				            {8,  "Hybrid electric",    "Hybrid/EV"},
+				            {9,  "Gas Diesel",         "Other"},
+				            {10, "New fuel technology","EV/Other"},
+				            {11, "Fuel cells",         "EV"},
+				            {12, "Electric diesel",    "Hybrid/EV"},
+				            {-1, "Undefined",          "Unknown"}
+				        },
+				        type table [propulsion_id = Int64.Type, propulsion_label = text, propulsion_category = text]
+				    )
+				
+				    // Note: propulsion is a separate lookup; use it in fact_vehicles via merge
+				    // Return the main vehicle_type table as the primary dim_vehicle_type
+				in
+				    Source
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

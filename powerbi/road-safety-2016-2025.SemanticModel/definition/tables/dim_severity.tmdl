@@ -1,0 +1,39 @@
+table dim_severity
+	lineageTag: 409c311e-84f2-49a5-8037-b73ce0452ccf
+
+	column severity_id
+		dataType: int64
+		formatString: 0
+		lineageTag: ed07b8b5-e012-406b-8a2f-7de68c4f1c1e
+		summarizeBy: none
+		sourceColumn: severity_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column severity_label
+		dataType: string
+		lineageTag: 4b8806c2-bd77-4de0-a9a9-1bf1d16d0fcb
+		summarizeBy: none
+		sourceColumn: severity_label
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_severity = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromRows(
+				        {
+				            {1, "Fatal"},
+				            {2, "Serious"},
+				            {3, "Slight"}
+				        },
+				        type table [severity_id = Int64.Type, severity_label = text]
+				    )
+				in
+				    Source
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
